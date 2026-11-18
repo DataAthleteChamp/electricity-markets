@@ -1,0 +1,566 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{eurosym}
+
+\title{Bidding-Language Restrictions and the Price of Anarchy}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+In many electricity markets generators are not free to describe their costs
+however they like. They have to use the bid format the market allows. In
+this project the market only accepts quadratic bids, and we ask what happens
+when the real costs of the generators do not have that shape.
+
+We compare two cases. In the \emph{matched} case the true costs are
+quadratic, so the bid format fits them. In the \emph{mismatch} case the true
+costs are a staircase: the cost of each extra MWh is flat for a while and then
+jumps. The generators still have to bid a quadratic curve.
+
+Our two research questions are:
+
+\begin{itemize}
+  \item[\textbf{RQ1}] How does the worst-case inefficiency at a coarse
+    correlated equilibrium (CCE) differ between quadratic and staircase true
+    costs when only quadratic bids are allowed?
+  \item[\textbf{RQ2}] How do valid Price of Anarchy (PoA) bounds differ
+    between the two cases, and how close are they to the worst-case
+    inefficiency?
+\end{itemize}
+
+So far we have results for both questions for one cost setting.
+
+\section{Setup}
+
+We use a small market with three generators, G1, G2 and G3. Each can produce
+up to 700~MWh, and together they must cover a demand of 1,148.4~MWh.
+
+\paragraph{True costs.} In the matched case generator $i$ has cost
+\[
+  C_i(q) = \tfrac12 a_i q^2, \qquad a = (0.02,\ 0.04,\ 0.06),
+\]
+so G1 is the cheapest and G3 the most expensive.\footnote{The course notes
+write $a_i q^2$ instead of $\tfrac12 a_i q^2$. This only rescales all costs
+and does not change any of the ratios we report.}
+
+\paragraph{Building the staircase.} In the mismatch case we want the true
+cost to be a staircase: the price per MWh is flat inside a block and jumps
+from one block to the next. This is how the costs of real plants often look,
+for example when a less efficient unit has to be switched on. We want the two
+cases to differ only in the shape of the cost and not in how expensive the
+plants are, so we build the staircase from the same smooth curves. The recipe
+is the same for every plant:
+
+\begin{enumerate}
+  \item Cut the 700~MWh into three equal blocks: 0--233.33, 233.33--466.67 and
+    466.67--700~MWh. We call the four edges 0, 233.33, 466.67 and 700 the
+    \emph{knots}.
+  \item Compute the smooth cost at each knot.
+  \item Give each block a flat price per MWh:
+    \[
+      \text{block price} = \frac{\text{cost at the end of the block} - \text{cost at its start}}{233.33}.
+    \]
+\end{enumerate}
+
+Table~\ref{tab:knots} shows the calculation for the three plants. For
+example, G2's second block costs $(4{,}355.56 - 1{,}088.89)/233.33 = 14.00$~\euro/MWh.
+
+\begin{table}[h]
+\centering
+\caption{Smooth cost at the knots (\euro) and the resulting block prices (\euro/MWh).}
+\label{tab:knots}
+\begin{tabular}{lcccc@{\hspace{2em}}ccc}
+\toprule
+ & \multicolumn{4}{c}{Smooth cost at the knot} & \multicolumn{3}{c}{Block price} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+ & 0 & 233.33 & 466.67 & 700 & Block 1 & Block 2 & Block 3 \\
+\midrule
+G1 ($0.01\,q^2$) & 0 & 544.44   & 2,177.78 & 4,900.00  & 2.33 & 7.00  & 11.67 \\
+G2 ($0.02\,q^2$) & 0 & 1,088.89 & 4,355.56 & 9,800.00  & 4.67 & 14.00 & 23.33 \\
+G3 ($0.03\,q^2$) & 0 & 1,633.33 & 6,533.33 & 14,700.00 & 7.00 & 21.00 & 35.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To get a plant's staircase cost we add up the blocks it uses. If G2 produces
+300~MWh, it uses all of block~1 and 66.67~MWh of block~2, so its cost is
+$233.33 \times 4.67 + 66.67 \times 14.00 = 1{,}088.89 + 933.33 = 2{,}022.22$~\euro.
+
+Table~\ref{tab:compare} compares the two cost shapes for G2. The smooth
+marginal cost rises a little with every MWh, while the staircase one stays
+flat and then jumps at 233.33 and 466.67~MWh. The total costs are the same
+at the knots, but between them the staircase is a bit higher: at 300~MWh it
+is 2,022.22~\euro{} against 1,800~\euro{} for the smooth curve. This happens
+because inside a block the staircase total cost is a straight line between two
+points of the smooth curve, and a straight line between two points of an
+upward-bending curve lies above it (Figure~\ref{fig:costs}).
+
+\begin{table}[h]
+\centering
+\caption{Smooth and staircase cost of G2.}
+\label{tab:compare}
+\begin{tabular}{ccc@{\hspace{3em}}ccc}
+\toprule
+\multicolumn{3}{c}{Marginal cost (\euro/MWh)} & \multicolumn{3}{c}{Total cost (\euro)} \\
+\cmidrule(lr){1-3}\cmidrule(lr){4-6}
+MWh & Smooth & Staircase & MWh & Smooth & Staircase \\
+\midrule
+100 & 4.0  & 4.67  & 233.33 & 1,088.89 & 1,088.89 \\
+200 & 8.0  & 4.67  & 300    & 1,800.00 & 2,022.22 \\
+233 & 9.3  & 4.67  & 466.67 & 4,355.56 & 4,355.56 \\
+234 & 9.4  & 14.00 & 700    & 9,800.00 & 9,800.00 \\
+300 & 12.0 & 14.00 &        &          &          \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+From here on, in the mismatch case the true cost \emph{is} the staircase. The
+smooth curve was only the recipe for building it. The jumps in the staircase,
+such as G2's jump from 4.67 to 14~\euro/MWh, are exactly what a quadratic bid
+cannot describe. Using three equal blocks was our choice; with more blocks the
+staircase would get closer to the smooth curve and the mismatch would be
+smaller.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/staircase-vs-smooth.png}
+\caption{Smooth and staircase cost of G2. They meet at the block edges;
+in between, the staircase total cost is higher.}
+\label{fig:costs}
+\end{figure}
+
+\paragraph{Bids and the market.} Each generator bids a single number $h_i$,
+which describes the quadratic curve $\tfrac12 h_i q^2$. The market only sees
+these bids. It picks a single price $\lambda$ and gives each generator the
+amount at which its declared marginal cost equals the price,
+\[
+  h_i q_i = \lambda,
+\]
+with the price set so that total production equals demand. If a generator
+would go above 700~MWh it is capped there. Every generator is paid $\lambda$
+for each MWh, so its profit is $\lambda q_i$ minus its true cost. Since the
+market uses only the bids, the same bids give the same production in both
+cases. Only the true costs, and therefore the profits, differ.
+
+\paragraph{Bid choices.} If the generators always bid their true costs,
+there would be nothing to study, at least in the smooth case, where honest
+bids give the optimum. But a generator does not care about the total cost.
+It cares about its own profit, and lying can pay. For example, if G1 and G3
+bid honestly, G2 earns 1,961.88~\euro{} by bidding its true 0.04, but
+2,215.79~\euro{} by bidding 0.08. It sells less (192~MWh instead of 313~MWh),
+but the price rises from 12.53 to 15.37~\euro/MWh, which more than makes up
+for it. Meanwhile society's cost rises from 7,193.58 to 7,608.19~\euro.
+Since every generator faces this kind of temptation, and the best bid for one
+depends on what the others bid, the market is a game between the generators.
+
+To find out where this game ends up, we first need to know what happens for
+every possible choice of bids. We therefore let each generator choose from
+the list 0.01, 0.02, 0.04, 0.06, 0.08, 0.16 and 0.32. The list contains the
+true values (0.02, 0.04, 0.06), values below them (a generator claiming to be
+cheaper than it is), and values well above them (a generator claiming to be
+more expensive, to push the price up). Keeping the list short makes the game
+small enough, $7^3 = 343$ combinations, to compute the equilibria exactly
+rather than approximately. For each combination we computed the price, the
+production, the true total cost and the profits in both cases. This table
+of 343 rows is all we need for the rest of the analysis.
+
+\paragraph{How we measure inefficiency.} We divide the true total cost of an
+outcome by the lowest possible cost in the same case. A ratio of 1 means no
+waste, and 1.10 means 10\% more than necessary.
+
+\section{The optimal cost and the effect of the mismatch}
+
+\paragraph{Optimal cost.} First we look for the cheapest way to produce
+1,148.4~MWh if we know the true costs. With smooth costs the cheapest split
+is where all generators have the same marginal cost. This gives
+$(626.4,\ 313.2,\ 208.8)$~MWh and a cost of \textbf{7,193.58~\euro}. With
+staircase costs we simply use the cheapest blocks first, which gives
+$(681.7,\ 233.3,\ 233.3)$~MWh and a cost of \textbf{7,409.11~\euro}. G2 and
+G3 stop exactly at the end of their first block, because their next block
+jumps to 14 and 21~\euro/MWh. The staircase optimum is about 3\% higher
+simply because the staircase lies above the smooth curve, so we always
+compare each case with its own optimum.
+
+\paragraph{Honest bids.} Now suppose every generator bids its true
+coefficient, $h = (0.02,\ 0.04,\ 0.06)$. The market then chooses the same
+split as the smooth optimum, $(626.4,\ 313.2,\ 208.8)$~MWh. With smooth costs
+this is exactly the optimum. With staircase costs the same split costs
+7,709.96~\euro, which is 300.84~\euro{} or \textbf{4.1\%} above the optimum.
+
+The reason is G2. Its true cost per MWh jumps from 4.67 to 14~\euro{} at
+233.3~MWh, but a quadratic bid cannot show a jump. At 240~MWh its bid
+says the next MWh costs $0.04 \times 240 = 9.6$~\euro, while it really costs
+14~\euro. The market believes the bid and pushes G2 79.9~MWh into its
+expensive block, while cheaper production from G1 and G3 is left unused.
+Since everybody bids honestly here, this 4.1\% is caused only by the
+mismatch.
+
+Strictly speaking, with staircase costs there is no truly honest quadratic
+bid. We call $h = a$ honest because these curves pass through the block
+edges.
+
+\paragraph{The best bids.} With staircase costs the cheapest combination on
+our list is $(0.02,\ 0.06,\ 0.06)$, which is 0.575\% above the optimum. To get
+there, G2 has to overstate its cost so that it stops near its jump. The
+remaining 0.575\% is due to our list of values and not to the mismatch: the
+bids $(0.020536,\ 0.06,\ 0.06)$ reach the staircase optimum exactly. These
+bids do not match the true costs, though, and they only work for this demand
+level. So with the mismatch the optimum can still be reached, but not by
+bidding honestly.
+
+\section{What we saw across all bid combinations}
+
+Looking at all 343 combinations, the bids matter a lot. The price goes from
+3.83 to 122.50~\euro/MWh, and the worst combination, $(0.32,\ 0.02,\ 0.01)$,
+costs about 2.5 times the optimum. In that case the cheapest generator
+pretends to be the most expensive one and the other way round, so the
+production goes to the wrong plants.
+
+Good outcomes are harder to get with staircase costs. 40 combinations are
+within 5\% of the optimum with smooth costs, but only 18 with staircase costs.
+Still, the mismatch does not make every combination worse. The staircase
+ratio is higher in 227 of the 343 combinations and lower in the other 116. So
+whether the mismatch hurts depends on which combinations the generators
+actually end up playing. This is what the equilibrium analysis tells us.
+
+Finally, multiplying all bids by the same number does not change the
+production, only the price. For example, $(0.01, 0.02, 0.04)$ and
+$(0.08, 0.16, 0.32)$ give exactly the same split. The PoA bound method from
+the course relies on this property.
+
+\section{Equilibria}
+
+\paragraph{Nash equilibrium.} In a Nash equilibrium every generator keeps
+the same bid, and none of them can earn more by changing its own bid alone.
+In our game there is exactly one, $(0.06,\ 0.08,\ 0.08)$, and it is the same in
+both cases. All three generators bid above their true costs and the price
+rises to 27.56~\euro/MWh. The ratio is 1.118 with smooth costs and 1.180 with
+staircase costs.
+
+\paragraph{Coarse correlated equilibrium.} A Nash equilibrium is \emph{one}
+bid combination, and it is checked on its own: in that combination no
+generator may gain by changing its bid. A coarse correlated equilibrium (CCE)
+is a \emph{pattern} of combinations over many days, and it is only checked on
+average. That is the whole difference, and the rest follows from it.
+
+\emph{A pattern over days.} The market runs every day, and the bids do not
+have to be the same every day. Suppose we look back over 1,000 days and see
+that on 656 days the bids were $(0.16,\ 0.06,\ 0.06)$, on 170 days
+$(0.32,\ 0.02,\ 0.32)$, and so on. Dividing by 1,000 gives a share of days for
+each combination: 65.6\%, 17\%, \dots. We call this list of combinations with
+their shares a \emph{lottery}, because we can also think of it as drawing a
+combination at random each morning with these probabilities. The expected
+cost of the lottery is simply the average cost over the days.
+
+\emph{The test.} Each generator looks back at the whole record and asks:
+``Would I have earned more if I had ignored the pattern and used the same
+fixed bid every day, while the other two kept following it?'' Each generator
+has 7 possible fixed bids, so there are $3 \times 7 = 21$ checks. The lottery
+is a CCE if the answer is no in all 21. Written out, for every generator $i$
+and every fixed bid $b$,
+\[
+  \sum_{h} \sigma(h)\,\big[\pi_i(b, h_{-i}) - \pi_i(h)\big] \le 0 ,
+\]
+where $\sigma(h)$ is the share of days with combination $h$, $\pi_i$ is the
+profit, and $(b, h_{-i})$ means that generator $i$ bids $b$ while the others
+keep their bids from $h$. The bracket is what generator $i$ would have gained
+on that day by bidding $b$, and the sum is the average gain over all days. It
+must not be positive.
+
+The important point is that a generator may regret its bid on \emph{some}
+days. It still has no reason to leave, because a fixed bid is used on every
+day: it cannot pick out only the days where it would help, and it gives away
+the days that went well. This is why the CCE test is much weaker than the Nash
+test. Nash checks each day on its own, the CCE checks only the average.
+
+\emph{Many CCEs.} Any lottery that passes the 21 checks is a CCE, so there
+are infinitely many of them. Every Nash equilibrium is one: it is a lottery
+that puts 100\% on one combination. Mixing two CCEs gives another CCE. In the
+smooth case the cheapest CCE has a ratio of 1.016, the Nash equilibrium 1.118,
+a 50/50 mix of Nash and the worst CCE 1.366, and the worst CCE 1.613. Not
+every lottery passes, though: 100\% honest bids is not a CCE, because G1
+gains 1,640~\euro{} by always bidding 0.04.
+
+\begin{table}[h]
+\centering
+\caption{Nash equilibrium and CCE side by side (smooth case).}
+\label{tab:nash-cce}
+\begin{tabular}{lll}
+\toprule
+ & Nash equilibrium & CCE \\
+\midrule
+What it is      & one combination, every day & a pattern of combinations \\
+What is checked & each day on its own        & the average over all days \\
+Regret on some days? & never                 & allowed \\
+How many        & 1                          & infinitely many \\
+Ratio           & 1.118                      & from 1.016 to 1.613 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Why the worst CCE.} We cannot say which CCE the generators will end up
+in. In practice they adjust their bids from day to day based on what worked
+before, and it is a known result that if each of them makes sure that,
+looking back, no fixed bid would have earned it more, the long-run record of
+bids becomes a CCE. Which one depends on how they learn. So we take the worst
+one: the Price of Anarchy is the cost of the worst CCE divided by the optimum,
+and it holds no matter which stable pattern the market settles into.
+
+\emph{Finding it.} The shares in the worst CCE are not observed. They are
+chosen by the computer: among all lotteries that pass the 21 checks, it picks
+the one with the highest average cost. Since the cost and every check are
+just shares times numbers added up, this is a linear program with 343
+unknowns and 21 constraints, which we solved with HiGHS. We checked the
+answer separately: no generator gains anything by switching to a fixed bid
+(the largest gain is about $10^{-13}$~\euro, which is rounding error).
+
+\section{Results}
+
+\begin{table}[h]
+\centering
+\caption{Inefficiency, measured as cost divided by the optimal cost.}
+\label{tab:results}
+\begin{tabular}{lcc}
+\toprule
+ & Smooth costs & Staircase costs \\
+\midrule
+Optimal cost (\euro)        & 7,193.58 & 7,409.11 \\
+Honest bids                  & 1.000 & 1.041 \\
+Best combination on our list & 1.000 & 1.006 \\
+Nash equilibrium             & 1.118 & 1.180 \\
+Worst CCE                    & \textbf{1.613} & \textbf{1.636} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the worst CCE society pays 61.3\% more than necessary with smooth costs
+and 63.6\% more with staircase costs (Table~\ref{tab:results}). This is much
+more than in the Nash equilibrium. Table~\ref{tab:cce} shows the worst
+lottery in each case.
+
+\begin{table}[h]
+\centering
+\caption{Worst CCE in each case. Bids are given as (G1, G2, G3).}
+\label{tab:cce}
+\begin{tabular}{ccc@{\hspace{2.5em}}ccc}
+\toprule
+\multicolumn{3}{c}{Smooth costs} & \multicolumn{3}{c}{Staircase costs} \\
+\cmidrule(lr){1-3}\cmidrule(lr){4-6}
+Prob. & Bids & Cost / opt. & Prob. & Bids & Cost / opt. \\
+\midrule
+65.6\% & (0.16, 0.06, 0.06) & 1.671 & 48.7\% & (0.16, 0.08, 0.08) & 1.507 \\
+17.0\% & (0.32, 0.02, 0.32) & 1.642 & 20.3\% & (0.32, 0.02, 0.32) & 1.605 \\
+10.8\% & (0.04, 0.32, 0.32) & 1.031 & 17.6\% & (0.32, 0.08, 0.08) & 1.854 \\
+3.5\%  & (0.32, 0.32, 0.02) & 2.253 & 9.7\%  & (0.32, 0.32, 0.02) & 2.196 \\
+3.2\%  & (0.16, 0.08, 0.08) & 1.540 & 3.8\%  & (0.04, 0.32, 0.32) & 1.014 \\
+\midrule
+\multicolumn{2}{l}{PoA} & \textbf{1.613} & \multicolumn{2}{l}{PoA} & \textbf{1.636} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{How to read the lottery.} Take the smooth case and imagine 1,000
+days of the market. On about 656 days the bids are $(0.16,\ 0.06,\ 0.06)$: G1,
+the cheapest plant, claims to be much more expensive than it is, so the market
+gives part of its production to G2 and G3. On the remaining days the
+generators take turns: in $(0.32,\ 0.02,\ 0.32)$ G2 is the only one bidding low,
+in $(0.04,\ 0.32,\ 0.32)$ it is G1, and in $(0.32,\ 0.32,\ 0.02)$ it is G3. On all
+three of these days the price is 71.74~\euro/MWh, almost six times the
+competitive price of 12.53~\euro/MWh. The pattern looks a bit like the
+generators sharing the market between them, even though nobody coordinates
+anything. It is simply a pattern that none of them has a reason to break.
+
+\paragraph{Why nobody breaks the pattern.} Look at it from G1's point of view.
+On the 656 days of $(0.16,\ 0.06,\ 0.06)$, G1 earns 4,932~\euro, and it would
+have earned 7,327~\euro{} by bidding 0.06 instead. So on those days G1 does
+regret its bid, and this combination on its own is not a Nash equilibrium.
+But on the 108 days of $(0.04,\ 0.32,\ 0.32)$, when both rivals bid very high,
+G1 earns 45,321~\euro. The only way for G1 to break the pattern is to commit
+to one fixed bid for every day, and a fixed bid that helps on the bad days
+gives away part of the good ones. Table~\ref{tab:g1} shows the result: following
+the lottery gives G1 11,555~\euro{} per day on average, and no fixed bid gives
+more. The same holds for G2 and G3.
+
+\begin{table}[h]
+\centering
+\caption{G1's average daily profit (smooth case): following the worst-CCE
+lottery versus always using one fixed bid while the others follow it.}
+\label{tab:g1}
+\begin{tabular}{lcccccccc}
+\toprule
+ & Follow & 0.01 & 0.02 & 0.04 & 0.06 & 0.08 & 0.16 & 0.32 \\
+\midrule
+Profit (\euro) & \textbf{11,555} & 8,295 & 8,874 & 10,939 & 11,482 & 11,555 & 11,555 & 10,210 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Why this is so costly.} In this pattern the cheapest generator
+often overbids and production moves to the more expensive plants, while the
+price goes up on every day. The generators do well out of it: on average they
+earn 11,555, 15,552 and 10,213~\euro{} per day, against 10,551, 7,122 and
+5,935~\euro{} in the Nash equilibrium. Society pays for this through a higher
+production cost, 11,602~\euro{} on average instead of the optimal
+7,193.58~\euro. A single Nash combination cannot reach this level, because
+in a bad combination someone always wants to change its bid. A lottery can,
+because the good days of each generator make up for its bad days.
+
+\paragraph{Each case has its own worst CCE.} Table~\ref{tab:cce} shows that
+the worst lottery is not the same in the two cases. This is how it should be.
+The PoA is the worst outcome the market can end up in, divided by the optimum,
+so each case must be measured with its own worst CCE. The question we are
+asking is whether the worst possible staircase market is worse than the worst
+possible smooth market, and that is exactly the comparison between 1.636 and
+1.613.
+
+\section{An upper bound on the PoA}
+
+\paragraph{The idea.} For RQ1 we found the worst CCE directly: the computer
+searched all lotteries and returned the worst one. A bound works the other
+way round. It is a number that we can \emph{prove} no CCE can exceed, without
+finding any CCE at all. This is the method from the course, and it is the
+only option when the game is too large to search, for example with
+continuous bids. RQ2 asks how close this number gets to the true worst case.
+
+\paragraph{How it works.} We pick a good \emph{reference} combination: the
+honest bids $(0.02,\ 0.04,\ 0.06)$ with smooth costs, and the best combination
+on our list, $(0.02,\ 0.06,\ 0.06)$, with staircase costs. Every CCE passes the
+check ``always bid your reference bid'' for every generator, so on average
+switching to the reference never pays. The bound turns this into one
+inequality that has to hold for all 343 combinations $h$:
+\[
+  \text{cost}(h) + \nu\,\Delta(h) \le \rho \times \text{optimal cost},
+\]
+where $\Delta(h)$ is how much the generators would lose in total if each of
+them alone switched from $h$ to its reference bid, and $\nu \ge 0$ is a
+weight that we are free to choose. Averaged over any CCE, $\Delta$ is at
+least zero, so the average cost of the CCE is at most $\rho$ times the
+optimum. We look for the smallest $\rho$ that works, which is again a small
+linear program, this time with only two unknowns, $\rho$ and $\nu$.
+
+\begin{table}[h]
+\centering
+\caption{PoA bound compared with the worst CCE.}
+\label{tab:bound}
+\begin{tabular}{lcc}
+\toprule
+ & Smooth costs & Staircase costs \\
+\midrule
+Worst CCE                              & 1.613 & 1.636 \\
+Bound $\rho$                           & \textbf{2.426} & \textbf{2.386} \\
+Bound above the worst CCE              & 50\%  & 46\% \\
+Most expensive combination on the list & 2.540 & 2.496 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Results.} The bound is valid in both cases: it lies above the
+worst CCE, as it must (Table~\ref{tab:bound}). But it is far from tight. With
+smooth costs it says that no CCE costs more than 2.43 times the optimum,
+while the true worst is 1.61. This is not much better than the trivial
+bound, the most expensive combination on our list (2.54). The bound is set by
+extreme combinations such as $(0.32,\ 0.02,\ 0.01)$, where G1 claims to be very
+expensive and G3 bids below its true cost. No CCE actually puts weight on
+them, but with a single weight and a single reference bid per generator the
+bound cannot rule them out. The worst-CCE calculation uses all 21 checks and
+therefore gets the exact answer.
+
+The mismatch does not make the bound worse. The staircase bound is slightly
+lower (2.386 against 2.426) and closer to its worst CCE (46\% against 50\%
+above it). The worst CCE goes up a little with the mismatch, while the bound
+goes down a little, because relative to its own optimum the extreme
+combinations are slightly cheaper in the staircase case.
+
+\paragraph{Does the reference matter?} With staircase costs the best
+combination on our list is 0.575\% above the optimum. To check whether this
+matters, we added the bid 0.020536 to the list, so that
+$(0.020536,\ 0.06,\ 0.06)$ reaches the optimum exactly, and repeated
+everything with 8 values. The bound changed from 2.3857 to 2.3853, and the
+worst CCE did not change in either case. So the small gap from our list makes
+no practical difference.
+
+Two more remarks. First, the course method also allows the reference to be
+scaled, i.e.\ all reference bids multiplied by the same number. On our list
+the scaled copies do not exist (twice 0.06 is 0.12, which is not on the
+list), so we could only use the reference itself; with continuous bids the
+number could be different. Second, the argument above works with any
+reference, not only an optimal one. With $(0.16,\ 0.16,\ 0.16)$ as the
+reference the bound drops to 1.86 in both cases. This is a valid bound, but
+it is not the course method, so we only mention it here.
+
+\section{What we can conclude so far}
+
+For this cost setting the mismatch makes the worst case only slightly worse,
+from 1.613 to 1.636. Part of that difference comes from our bid list, which
+cannot reach the staircase optimum (the 0.575\% gap). If we measure against
+the best combination on the list instead, the staircase case gives 1.627,
+which is still a bit higher than 1.613. So in the worst case most of the
+waste comes from strategic bidding, around 61\%, and the mismatch adds only
+one or two percentage points. With the Nash equilibrium the mismatch looked
+more important (1.118 against 1.180), but a single Nash equilibrium is not
+what RQ1 asks about.
+
+We do not see this as a final answer yet. We have only tried one cost
+setting, and the result could change size or even direction with the others.
+The worst lotteries also lean heavily on the highest bid on our list, 0.32,
+which appears in combinations carrying 31\% of the probability with smooth
+costs and 51\% with staircase costs. A wider or finer list could change the
+result, and with a difference this small that has to be checked first.
+
+For RQ2 the answer so far is that the course bound is valid in both cases
+but loose: about 50\% above the true worst case with smooth costs and 46\%
+with staircase costs. The mismatch does not make it looser. Again, this is
+for one setting only.
+
+The next steps are to run the other cost settings and to repeat the pilot
+with a wider and finer list of bids, for both research questions.
+
+\section{Questions for the supervisor}
+
+\paragraph{1. In the staircase case, what should the upper bound compare
+against?} The course bound uses honest bids, or honest bids all multiplied
+by the same number, as a reference, because with smooth costs they give the
+optimal split. With staircase costs this is no longer true: honest bids are
+4.1\% above the optimum, so the standard argument (Lemma~1) does not apply.
+We see two options. (a) Use the best combination on our list,
+$(0.02,\ 0.06,\ 0.06)$, as the reference and multiply the bound by 1.00575.
+This is simple but carries a small error from our list. (b) Add the bid
+0.020536 to the list, so that $(0.020536,\ 0.06,\ 0.06)$ gives exactly the
+optimum and no correction is needed. This is cleaner but changes the game
+(8 values instead of 7), and the value is tailored to this demand level.
+We tried both, and in our setting they give the same result (2.3857 against
+2.3853). We plan to use (a) and report (b) as a check. Is this acceptable, or
+is there a different approach you would suggest? We also noticed that a
+reference that is not optimal, such as $(0.16,\ 0.16,\ 0.16)$, gives a much
+tighter bound (1.86). Should we allow any reference, or stay with optimal
+ones as in the course?
+
+\paragraph{2. Is a fixed list of bids acceptable, and how should we choose
+it?} Using seven values lets us compute the worst CCE exactly, which is what
+makes the comparison with the bound possible. The course algorithm instead
+works with continuous bids, where the worst CCE cannot be computed exactly.
+Our results also lean on the highest value on the list: bids of 0.32 appear in
+combinations carrying 31\% (smooth) and 51\% (staircase) of the worst-CCE
+probability. Is the fixed-list approach acceptable for the main results, and
+how wide should the list be, for example should we add 0.64 and finer steps
+as a robustness check?
+
+\paragraph{3. Which cost settings would make the comparison most
+meaningful?} So far we have one setting, $a = (0.02,\ 0.04,\ 0.06)$, where the
+mismatch increases the PoA only slightly (1.613 to 1.636). We plan to add a
+setting with equal costs and one with very different costs, each time
+building the staircase from the smooth curve as described above. Is this the
+right way to pair the two cases, and which cost values would you expect to
+show the effect of the mismatch most clearly?
+
+\end{document}
