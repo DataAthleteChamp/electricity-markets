@@ -1,0 +1,222 @@
+{
+  "cases": {
+    "block": {
+      "diagnostics": {
+        "max_cce_deviation_gain_eur": 2.842170943040401e-14,
+        "min_probability": 0.0,
+        "probability_mass_error": 0.0
+      },
+      "grid_attainability_ratio": 1.0057526768843166,
+      "physical_optimum_eur": 7409.111111111111,
+      "poa_bound": {
+        "max_constraint_excess_eur": 0.0,
+        "nu": 0.05092402242736551,
+        "reference_bids_eur_per_mwh2": [
+          0.02,
+          0.06,
+          0.06
+        ],
+        "rho": 2.3856706531762613
+      },
+      "pure_nash_equilibria": [
+        {
+          "bids_eur_per_mwh2": [
+            0.06,
+            0.08,
+            0.08
+          ],
+          "cost_eur": 8740.386666666665,
+          "cost_ratio": 1.179680873399118,
+          "price_eur_per_mwh": 27.5616,
+          "profile_id": 179
+        }
+      ],
+      "worst_cce_cost_eur": 12120.538329360277,
+      "worst_cce_ratio": 1.6358964182874314,
+      "worst_cce_support": [
+        {
+          "bids_eur_per_mwh2": [
+            0.16,
+            0.08,
+            0.08
+          ],
+          "cost_eur": 11169.075555555555,
+          "cost_ratio": 1.5074784799496115,
+          "price_eur_per_mwh": 36.7488,
+          "probability": 0.48669592140916823,
+          "profile_id": 277
+        },
+        {
+          "bids_eur_per_mwh2": [
+            0.32,
+            0.02,
+            0.32
+          ],
+          "cost_eur": 11892.533333333333,
+          "cost_ratio": 1.6051228217509972,
+          "price_eur_per_mwh": 71.74400000000001,
+          "probability": 0.20278555795672287,
+          "profile_id": 307
+        },
+        {
+          "bids_eur_per_mwh2": [
+            0.32,
+            0.08,
+            0.08
+          ],
+          "cost_eur": 13737.73333333333,
+          "cost_ratio": 1.8541675414654624,
+          "price_eur_per_mwh": 40.832,
+          "probability": 0.17587944940130446,
+          "profile_id": 326
+        },
+        {
+          "bids_eur_per_mwh2": [
+            0.32,
+            0.32,
+            0.02
+          ],
+          "cost_eur": 16269.4,
+          "cost_ratio": 2.195863951291203,
+          "price_eur_per_mwh": 71.74400000000001,
+          "probability": 0.09651578549239902,
+          "profile_id": 337
+        },
+        {
+          "bids_eur_per_mwh2": [
+            0.04,
+            0.32,
+            0.32
+          ],
+          "cost_eur": 7515.666666666667,
+          "cost_ratio": 1.0143816922107916,
+          "price_eur_per_mwh": 71.74400000000001,
+          "probability": 0.03812328574040544,
+          "profile_id": 146
+        }
+      ],
+      "worst_pure_nash_ratio": 1.179680873399118
+    },
+    "quadratic": {
+      "diagnostics": {
+        "max_cce_deviation_gain_eur": 1.9895196601282805e-13,
+        "min_probability": 0.0,
+        "probability_mass_error": 0.0
+      },
+      "grid_attainability_ratio": 1.0,
+      "physical_optimum_eur": 7193.5776,
+      "poa_bound": {
+        "max_constraint_excess_eur": -3.637978807091713e-12,
+        "nu": 0.04842874343207531,
+        "reference_bids_eur_per_mwh2": [
+          0.02,
+          0.04,
+          0.06
+        ],
+        "rho": 2.4261596776772425
+      },
+      "pure_nash_equilibria": [
+        {
+          "bids_eur_per_mwh2": [
+            0.06,
+            0.08,
+            0.08
+          ],
+          "cost_eur": 8044.817616,
+          "cost_ratio": 1.1183333333333334,
+          "price_eur_per_mwh": 27.5616,
+          "profile_id": 179
+        }
+      ],
+      "worst_cce_cost_eur": 11602.003617713452,
+      "worst_cce_ratio": 1.6128280339553789,
+      "worst_cce_support": [
+        {
+          "bids_eur_per_mwh2": [
+            0.16,
+            0.06,
+            0.06
+          ],
+          "cost_eur": 12019.186211634351,
+          "cost_ratio": 1.6708217913204066,
+          "price_eur_per_mwh": 29.01221052631579,
+          "probability": 0.6554655644589823,
+          "profile_id": 269
+        },
+        {
+          "bids_eur_per_mwh2": [
+            0.32,
+            0.02,
+            0.32
+          ],
+          "cost_eur": 11810.625600000001,
+          "cost_ratio": 1.641829178293705,
+          "price_eur_per_mwh": 71.74400000000001,
+          "probability": 0.16987970916974487,
+          "profile_id": 307
+        },
+        {
+          "bids_eur_per_mwh2": [
+            0.04,
+            0.32,
+            0.32
+          ],
+          "cost_eur": 7413.282000000001,
+          "cost_ratio": 1.0305417432349657,
+          "price_eur_per_mwh": 71.74400000000001,
+          "probability": 0.10768922837666216,
+          "profile_id": 146
+        },
+        {
+          "bids_eur_per_mwh2": [
+            0.32,
+            0.32,
+            0.02
+          ],
+          "cost_eur": 16207.969200000001,
+          "cost_ratio": 2.253116613352444,
+          "price_eur_per_mwh": 71.74400000000001,
+          "probability": 0.03455719523316054,
+          "profile_id": 337
+        },
+        {
+          "bids_eur_per_mwh2": [
+            0.16,
+            0.08,
+            0.08
+          ],
+          "cost_eur": 11078.109504,
+          "cost_ratio": 1.54,
+          "price_eur_per_mwh": 36.7488,
+          "probability": 0.032408302761450146,
+          "profile_id": 277
+        }
+      ],
+      "worst_pure_nash_ratio": 1.1183333333333334
+    }
+  },
+  "provenance": {
+    "code_revision": "0ddf0200449d089e05f08f63b1154026276130a7",
+    "configuration_sha256": "3111e29e2f694b1ca08dc3840e8687125ce774e9982cd575d5d8b9cbec4e239a",
+    "payoffs_sha256": "99a666f165ccd67bd24fd94e871bcc8acfc8e5f70d46352c8d75622842150a35",
+    "source_sha256": {
+      "project/model.py": "5a8f00086aec27c6f157cf17df9281c1e42971bbaa666bc0229ac13bec971923",
+      "project/run_cce.py": "aa793b3c3503e36d492af2e089fd89e3667a1bd63cdf5fd555cf009b7b783772",
+      "project/run_pilot.py": "4a8a78f7f74683faba2113fbe36a874d8698af27bd916b243282cdd49a960dc9"
+    }
+  },
+  "scope": "exact_worst_cce_and_reference_bound_on_finite_bid_grid",
+  "settings": {
+    "cce_check_tolerance_eur": 1e-06,
+    "deviation_constraints_per_case": 21,
+    "nash_check_tolerance_eur": 1e-06,
+    "profile_count": 343,
+    "scipy_version": "1.17.1",
+    "solver": "scipy.optimize.linprog (HiGHS)",
+    "solver_options": {
+      "dual_feasibility_tolerance": 1e-09,
+      "primal_feasibility_tolerance": 1e-09
+    },
+    "support_threshold": 1e-09
+  }
+}
