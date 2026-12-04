@@ -1,110 +1,56 @@
-# Bidding-Language Restrictions and the Price of Anarchy
+# Bidding-Language Mismatch and the Price of Anarchy
 
-## Objective
-
-This project compares production-cost inefficiency and Price of Anarchy (PoA)
-upper bounds under quadratic-only bidding, with and without cost-bid mismatch.
-The bidding rules remain unchanged; only the true-cost model differs.
-
-| Case | True production costs | Permitted bids |
-|---|---|---|
-| Matched | Quadratic | Quadratic |
-| Mismatch | Block-form | The same quadratic bid family |
-
-Block-form means convex, piecewise-linear total costs with stepwise marginal
-costs, not discrete production quantities.
+Generators with three-block (stepwise) true costs may only submit quadratic bids.
+We compare them with generators whose true costs are quadratic, under the same
+bid format, market and cost level, and ask how worst-case equilibrium
+inefficiency (PoA) and the course's PoA bound change. The final report is
+[`report/main.pdf`](../report/main.pdf).
 
 ## Research questions
 
-1. **RQ1:** How does worst-case coarse correlated equilibrium (CCE)
-   production-cost inefficiency differ between quadratic and block-form true
-   costs when generators can submit only quadratic bids?
-2. **RQ2:** How do valid finite-game PoA bounds differ between these cases, and
-   how closely do they track the corresponding worst-CCE inefficiency?
+1. **RQ1:** How does worst-case CCE inefficiency differ between quadratic and
+   block true costs when only quadratic bids are allowed?
+2. **RQ2:** Do valid PoA bounds carry over to the mismatch case, and how closely
+   do they track the worst-case inefficiency?
 
-## Study design
+## Design
 
-1. **Market:** a stylised, single-node, one-hour case with three generators,
-   700 MW capacity each, and 1,148.4 MW demand. Repeat selected cases with four
-   generators at the same capacity utilisation, following the paper's setup.
-2. **Cost cases:** predefined quadratic/block cost-profile pairs with matching
-   full-capacity costs and a fixed block structure. Keep bid form, coefficient
-   bounds, demand, capacities, pricing, and tie-breaking identical within each
-   pair.
-3. **Benchmarks:** compute each case's physical minimum true production cost and
-   the cheapest dispatch attainable on the bid grid. Report any attainability
-   gap separately from equilibrium losses.
-4. **Equilibria:** compute the exact worst CCE by linear programming on a shared
-   finite grid of positive quadratic bid coefficients, including truthful
-   quadratic profiles. Divide expected true production cost by each case's
-   physical optimum. Check selected cases on a finer grid.
-5. **Bounds:** construct a fixed-deviation generalized-smoothness upper bound
-   using admissible quadratic reference bids and verify every finite-game
-   constraint. The scaled-truthful construction must be adapted for block costs.
+| Choice | Value | Why |
+|---|---|---|
+| Market | 3 generators × 700 MWh, demand 1148.4 MWh, one hour | DK1 setting of the course paper |
+| Bids | coefficient h in [1e-3, 10·max a], continuous | supervisor: remove discretisation as a driver; cap rule from the paper |
+| Mismatch cost | piecewise-linear interpolation of ½aq² at 0, 233.3, 466.7, 700 MWh | same cost at the knots, so only the shape differs (approved by supervisor) |
+| Bound | course Algorithm 1, reference ω·a and (block) ω·h*, smaller one reported | any fixed admissible reference gives a valid bound; h* reproduces the block optimum |
+| Empirical PoA | worst CCE supported on a log grid, continuous deviations generated to 1e-7·c* | supervisor-approved estimate; it is not a bound |
+| Experiments | cost family a(s) = 0.04(1−s, 1, 1+s), s = 0…0.9; 30 random markets a_i ~ U[0.01, 0.07]; grid refinement check | the family plot was requested by the supervisor; random markets give a paired test |
 
-## Expected outputs and scope
+## Code
 
-Paired plots will compare inefficiency and bounds across the cost cases. A
-bound-versus-inefficiency scatter plot will show how tightly the bound tracks
-the exact finite-game result.
+| File | Purpose |
+|---|---|
+| `model.py` | scalar market clearing, block costs, physical optima (reference implementation) |
+| `continuous.py` | vectorised clearing, Algorithm 1 bound, empirical worst-CCE estimate |
+| `run_continuous.py` | all continuous-bid experiments → `results/continuous.json` (resumable, ~20 min) |
+| `make_figures.py` | figure and all numbers used in the report → `report/figures`, `report/generated` |
+| `run_pilot.py`, `run_cce.py` | earlier 7-bid pilot (finite grid); kept for the discretisation comparison |
+| `tests/` | 30 tests: clearing vs scalar model, CCE validity against continuous deviations, bound ≥ estimate |
 
-No mismatch-severity measurement or scarcity sweep is included, and an increase
-in inefficiency is not assumed. Conclusions concern the selected cost models
-and finite bid grid, not a certified PoA for continuous bidding.
+## Reproduce
 
-## Delivery plan
-
-The report is due **14 December 2026 at 23:59:59**, with a maximum of **eight
-standard LaTeX pages excluding the title page**. Focus on the experiment setup,
-graphical results, and interpretation rather than lengthy algorithm explanations.
-
-See the [work plan](work-plan.md) for milestones, validation gates, numerical
-settings to record, and the proposed report structure.
-
-## Run the pilot
-
-The standard-library Python pilot implements positive fully quadratic bids,
-capacity-constrained clearing, physical optima, and all 343 bid-profile payoffs.
-The [configuration](pilot.json) uses true coefficients `(0.02, 0.04, 0.06)`,
-three equal blocks, and seven shared bid choices. Costs are synthetic, not
-calibrated Danish costs.
-
-Use Python 3.10 or later and Git for provenance; no third-party Python packages
-are required. Run from the repository root:
+Python 3.10+ from the repository root:
 
 ```bash
-python3 -m unittest discover -s project/tests -v
-python3 -m project.run_pilot
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m unittest discover -s project/tests
+.venv/bin/python -m project.run_continuous      # writes project/results/continuous.json
+.venv/bin/python -m project.make_figures        # writes report/figures and report/generated
+cd report && latexmk -pdf main.tex
 ```
 
-The runner writes the [payoff table](results/payoffs.csv),
-[benchmarks](results/benchmarks.json), and [metadata](results/metadata.json).
-The table records shared prices/dispatches and separate true costs/profits for
-both cases. Benchmarks report physical and grid-attainable optima, not
-equilibrium inefficiency. All 343 profiles have been generated and validated.
+Peak memory is about 1.3 GB (the bound's separation grid).
 
-The metadata records exact inputs, tolerances, source hashes, and the latest
-commit touching the calculator/generator code. Uncommitted source changes are
-flagged. Local timing, Python version, and the run command are saved separately
-in Git-ignored `run-info.json`, so scientific artifacts regenerate deterministically.
+## References
 
-Balance/capacity checks use `1e-8` MWh, cost checks `1e-6` EUR, and marginal-price
-checks `1e-9` EUR/MWh. These are validation tolerances; there is no LP solver yet.
-
-Quantities are MWh over the one-hour interval; prices are EUR/MWh and costs are
-EUR. Block costs interpolate the quadratic at four equally spaced knots.
-Physical block-cost ties use generator order; quadratic bid clearing has a
-unique dispatch. At full aggregate capacity, use the smallest valid dual price.
-
-The calculator and table generator pass 15 tests, including independent
-cost/profit checks for every profile and deterministic regeneration.
-The next milestone is the worst-CCE LP; the PoA-bound solver follows separately.
-Neither calculation is implemented yet.
-
-## Background references
-
-[Research paper](../references/how-inefficient-can-an-electricity-market-be.pdf),
-Sections II and IV-A; [algorithm notes](../references/algorithm-explanation.pdf),
-Sections 2-3; [Week 5](../lectures/week-05-slides.pdf), pages 7, 11, and 24;
-Exercise Sheets [3](../exercises/week-03-tasks.pdf) and
-[4](../exercises/week-04-tasks.pdf).
+[Course paper](../references/how-inefficient-can-an-electricity-market-be.pdf),
+[algorithm notes](../references/algorithm-explanation.pdf),
+[Week 5 slides](../lectures/week-05-slides.pdf) (project idea 4, slide 24).

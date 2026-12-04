@@ -1,9 +1,8 @@
 # Electricity Markets (DTU)
 
 Shared course materials and a workspace for the course project. Course materials
-are stored as PDFs; project planning is written in Markdown. The project now
-includes a standard-library Python calculator, reproducible payoff tables,
-and focused verification tests.
+are stored as PDFs; project planning is written in Markdown. The project
+includes the Python code, results, tests and the LaTeX report.
 
 ## Structure
 
@@ -12,7 +11,8 @@ and focused verification tests.
 | [lectures/](lectures/) | Weekly lecture slides |
 | [exercises/](exercises/) | Weekly exercise sheets |
 | [references/](references/README.md) | Algorithm notes, paper citations, and access links |
-| [project/](project/README.md) | Project brief, pilot calculator/payoffs, tests, and delivery plan |
+| [project/](project/README.md) | Project code, results and tests |
+| [report/](report/main.tex) | LaTeX report, figures and the compiled PDF |
 
 ## Weekly materials
 
@@ -26,15 +26,13 @@ and focused verification tests.
 
 ## Project
 
-**Bidding-Language Restrictions and the Price of Anarchy**
+**Bidding-Language Restrictions and the Price of Anarchy** — final report:
+[`report/main.pdf`](report/main.pdf).
 
-The project compares quadratic-only bidding under quadratic versus block-form
-true costs. It studies worst-CCE production-cost inefficiency and valid PoA
-bounds, without a mismatch-severity sweep.
-
-See the [project brief](project/README.md) for the controlled comparison, modelling
-decisions, and scope, and the [work plan](project/work-plan.md) for delivery
-milestones and report requirements.
+Generators with stepwise true costs may only bid quadratic curves. With
+continuous bids, we compare worst-case CCE inefficiency and the course's PoA
+bound against a matched quadratic-cost baseline. See the
+[project README](project/README.md) for design choices, code and how to reproduce.
 
 ## Working together
 
