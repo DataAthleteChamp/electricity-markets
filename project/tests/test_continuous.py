@@ -48,6 +48,19 @@ class BenchmarkTests(unittest.TestCase):
         self.assertGreaterEqual(grid.min(), block.bid_min)
         self.assertLessEqual(grid.max(), block.bid_max)
 
+    def test_grid_always_contains_both_ends_of_the_bid_interval(self):
+        # Regression: 10 * 0.056 = 0.5599999999999999 once lost the cap bid to rounding.
+        rng = np.random.default_rng(3)
+        markets = [(0.024, 0.04, 0.056)] + [tuple(a) for a in rng.uniform(0.01, 0.07, (200, 3))]
+        for a in markets:
+            for kind in ("quadratic", "block"):
+                m = Market(a, kind)
+                grid = log_grid(m, 4)
+                self.assertEqual(grid[0], m.bid_min)
+                self.assertEqual(grid[-1], m.bid_max)
+                self.assertGreaterEqual(len(grid), 17)
+                self.assertTrue(np.all(np.diff(grid) > 0))
+
 
 class EquilibriumTests(unittest.TestCase):
     def test_empirical_support_is_a_continuous_cce(self):

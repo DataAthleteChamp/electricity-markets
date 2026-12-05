@@ -7,9 +7,9 @@ Bids are coefficients h_i in H = [bid_min, bid_max], with bid_max = 10 * max(a)
   search over the reference scale omega). For every fixed reference r in H and
   every CCE q, E_q[Delta_r] >= 0, so ``c(h) + nu * Delta_r(h) <= rho * c*`` for
   all h implies PoA <= rho. The separation step (max over the 3-D box) is a
-  numerical search, not a certified global optimum; it is cross-checked by
-  independent dense and random sampling and the bound is shifted by the largest
-  violation found.
+  numerical search, not a certified global optimum; it is attacked by three
+  independent searches (a denser grid, fresh random profiles, differential
+  evolution) and the bound is shifted by the largest violation any of them finds.
 * ``empirical_poa``: worst-CCE estimate. The distribution is supported on a
   log-spaced grid, but fixed deviations are generated over the continuous bid
   interval until no generator gains more than ``tol_rel * c*``. The result is an
@@ -23,7 +23,7 @@ import time
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy.optimize import linprog, minimize, minimize_scalar
+from scipy.optimize import differential_evolution, linprog, minimize, minimize_scalar
 
 from project.model import Generator, block_optimal_dispatch
 
@@ -232,6 +232,26 @@ class _GridSeparator:
         return best_bids, best_value, np.array(found)
 
 
+def _evolution_violation(market, rho, nu, ref, seeds=(11, 12)):
+    """Independent attack on a candidate bound: differential evolution + Nelder-Mead."""
+    lo, hi = np.log(market.bid_min), np.log(market.bid_max)
+
+    def negative(x):  # x has shape (n,) or (n, population)
+        bids = np.exp(np.clip(np.atleast_2d(x.T), lo, hi))
+        return -_violation(market, bids, rho, nu, ref)
+
+    best_bids, best_value = None, -np.inf
+    for seed in seeds:
+        res = differential_evolution(negative, [(lo, hi)] * market.n, vectorized=True,
+                                     updating="deferred", popsize=120, maxiter=300, tol=1e-10,
+                                     seed=seed, polish=False, init="sobol")
+        res = minimize(lambda x: float(negative(x)[0]), res.x, method="Nelder-Mead",
+                       options={"xatol": 1e-9, "fatol": 1e-10, "maxiter": 3000})
+        if -res.fun > best_value:
+            best_bids, best_value = np.exp(np.clip(res.x, lo, hi)), float(-res.fun)
+    return best_bids, best_value
+
+
 def _algorithm1(market, base, separator, eps, constraint_bids, omega_scan=25, gss_tol=1e-4, max_iter=200):
     lo = np.log(market.bid_min / base.min())
     hi = np.log(market.bid_max / base.max())
@@ -271,16 +291,17 @@ def poa_bound(market: Market, base, points: int = 150, check_points: int = 200,
     for rounds in range(1, max_rounds + 1):
         res, constraint_bids = _algorithm1(market, base, separator, eps, constraint_bids)
         iterations += res["iterations"]
-        # Independent check: a denser grid and fresh random samples.
+        # Independent checks: a denser grid, fresh random samples, and a global optimiser.
         g = checker.grid_violation(res["rho"], res["nu"], res["ref"])
         j = int(np.argmax(g))
         rand = checker.random_bids(check_random)
         gr = _violation(market, rand, res["rho"], res["nu"], res["ref"])
         k = int(np.argmax(gr))
-        check_violation = float(max(g[j], gr[k]))
+        evolved, evolved_value = _evolution_violation(market, res["rho"], res["nu"], res["ref"])
+        check_violation = float(max(g[j], gr[k], evolved_value))
         if check_violation <= eps:
             break
-        constraint_bids = np.vstack([constraint_bids, checker.bids[j], rand[k]])
+        constraint_bids = np.vstack([constraint_bids, checker.bids[j], rand[k], evolved])
     worst = max(eps, res["violation"], check_violation)
     return dict(
         bound=res["rho"] + worst / market.c_star, rho=res["rho"], nu=res["nu"],
@@ -309,8 +330,10 @@ def log_grid(market: Market, k: int) -> np.ndarray:
     h_star = block.optimal_bids()
     if h_star is not None:
         points.append(h_star)
-    grid = np.unique(np.round(np.concatenate(points), 12))
-    return grid[(grid >= market.bid_min) & (grid <= market.bid_max)]
+    # Clip instead of filtering: rounding must never drop the end points of H
+    # (the cap bid carries most of the worst equilibrium).
+    grid = np.sort(np.clip(np.concatenate(points), market.bid_min, market.bid_max))
+    return grid[np.r_[True, np.diff(grid) > 1e-9 * grid[1:]]]
 
 
 def _deviation_row(market, profiles, profit_i, i, bid):
@@ -319,23 +342,33 @@ def _deviation_row(market, profiles, profit_i, i, bid):
     return market.outcome(moved)[1][:, i] - profit_i
 
 
-def _best_deviation(market, profiles, weights, profit_i, i, scan_points=4000):
-    """Max over continuous b of sum_p w_p [pi_i(b, h_-i^p) - pi_i(h^p)]."""
+def _best_deviation(market, profiles, weights, profit_i, i, scan_points=20_000, refine=5):
+    """Max over continuous b of sum_p w_p [pi_i(b, h_-i^p) - pi_i(h^p)].
+
+    The gain is piecewise smooth with kinks (capacity limits, block edges), so it
+    is scanned on a log and a linear grid and refined around the best candidates.
+    """
     def gain(b):
         b = np.atleast_1d(b)
-        moved = np.repeat(profiles[None], len(b), 0)
-        moved[:, :, i] = b[:, None]
-        return (market.outcome(moved)[1][..., i] - profit_i[None, :]) @ weights
+        out = np.empty(len(b))
+        for s in range(0, len(b), 5000):
+            moved = np.repeat(profiles[None], len(b[s : s + 5000]), 0)
+            moved[:, :, i] = b[s : s + 5000, None]
+            out[s : s + 5000] = (market.outcome(moved)[1][..., i] - profit_i[None, :]) @ weights
+        return out
 
-    scan = np.geomspace(market.bid_min, market.bid_max, scan_points)
+    scan = np.unique(np.concatenate([np.geomspace(market.bid_min, market.bid_max, scan_points),
+                                     np.linspace(market.bid_min, market.bid_max, scan_points)]))
     values = gain(scan)
-    j = int(np.argmax(values))
-    res = minimize_scalar(lambda b: -gain(b)[0], method="bounded",
-                          bounds=(scan[max(j - 1, 0)], scan[min(j + 1, scan_points - 1)]),
-                          options={"xatol": 1e-13})
-    if -res.fun > values[j]:
-        return float(-res.fun), float(res.x)
-    return float(values[j]), float(scan[j])
+    best_value, best_bid = -np.inf, None
+    for j in np.argsort(-values)[:refine]:
+        res = minimize_scalar(lambda b: -gain(b)[0], method="bounded",
+                              bounds=(scan[max(j - 1, 0)], scan[min(j + 1, len(scan) - 1)]),
+                              options={"xatol": 1e-13})
+        value, bid = max((float(-res.fun), float(res.x)), (float(values[j]), float(scan[j])))
+        if value > best_value:
+            best_value, best_bid = value, bid
+    return best_value, best_bid
 
 
 def empirical_poa(market: Market, k: int = 4, tol_rel: float = 1e-7, max_iter: int = 200) -> dict:

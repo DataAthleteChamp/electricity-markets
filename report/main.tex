@@ -1,5 +1,5 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage[a4paper,hmargin=2.2cm,vmargin=2.1cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amsthm}
 \usepackage{newtxtext,newtxmath}
@@ -11,18 +11,21 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage[capitalise,nameinlink]{cleveref}
 \usepackage{enumitem}
-\setlist{nosep,leftmargin=1.4em}
-\titlespacing*{\section}{0pt}{1.1ex}{0.6ex}
-\titlespacing*{\subsection}{0pt}{0.9ex}{0.4ex}
-\setlength{\parskip}{0.25ex}
+\setlist{nosep,leftmargin=1.5em}
+\titlespacing*{\section}{0pt}{1.6ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex}{0.5ex}
+\setlength{\parskip}{0.3ex}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
 \newtheorem{proposition}{Proposition}
 \input{generated/numbers.tex}
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\PoA}{\mathrm{PoA}}
+\newcommand{\tC}{\tilde C}
 
-\title{\vspace{-1.2cm}\textbf{When Generators Cannot Bid Their Costs:\\Bid-Format Mismatch and the Price of Anarchy}}
-\author{Jakub Piotrowski (\texttt{s\_\_\_\_\_\_})\qquad Emmanouil Tsilingeridis (\texttt{s\_\_\_\_\_\_})\\[3pt]
-\small Game Theory in Electricity Markets, Technical University of Denmark\\
+\title{\vspace{-1.3cm}\textbf{When Generators Cannot Bid Their Costs:\\Bid-Format Mismatch and the Price of Anarchy}}
+\author{Jakub Piotrowski (s253074)\qquad Emmanouil Tsilingeridis (s253154)\\[3pt]
+\small Course project, Game Theory in Electricity Markets, Technical University of Denmark\\
 \small Supervisor: Linus Strauch\quad$\cdot$\quad December 2026}
 \date{\vspace{-4ex}}
 
@@ -30,84 +33,190 @@
 \maketitle
 
 \begin{abstract}
-\noindent Electricity markets restrict how generators may describe their costs. We ask whether a restriction that cannot represent the true cost makes strategic bidding more costly. Generators with three-block (stepwise) true costs may only submit quadratic bids; we compare them with generators whose true costs are quadratic, keeping the bid format, market and cost level identical. Over continuous bid spaces we compute the course's Price-of-Anarchy (PoA) upper bound (Algorithm~1) and an empirical worst coarse-correlated-equilibrium (CCE) estimate. The mismatch makes truthful bidding inefficient (up to 7.8\%), but it barely changes worst-case inefficiency: across 40 markets the estimated PoA moves by at most \MaxAbsRel\%, in either direction, while the PoA itself ranges from 1.22 to 4.39. The sign is predictable: the mismatch raises the worst-equilibrium cost by an almost constant \EqCostMin--\EqCostMax\%, and the optimum by \OptMin--\OptMax\%, depending on where the optimal dispatch falls relative to the block edges. The bound stays valid when the truthful reference is replaced by bids that reproduce the block optimum, and it is slightly tighter under mismatch.
+\noindent An electricity market fixes the format in which generators describe their costs. What happens when that format cannot express the true cost? We study generators whose true costs are stepwise (three blocks) but who may only submit quadratic bids, and compare them with generators whose costs are quadratic, in the same market and with the same bids. For both cases we compute, over continuous bid intervals, the course's upper bound on the Price of Anarchy (PoA) and an estimate of the worst coarse correlated equilibrium. First, the format alone costs efficiency: truthful bids are no longer optimal, with a loss of up to \HonestFamMax\%. Second, the strategic worst case barely moves: across \NMarkets{} markets the estimated PoA changes by at most \MaxAbsChange\%, with no consistent sign, while the PoA itself ranges from \PoAMin{} to \PoAMax. The staircase raises both the worst equilibrium cost and the optimal cost, and the PoA only sees their ratio. Third, the course bound stays valid, because its reference bids need not be optimal, and it is no looser than in the matched case.
 \end{abstract}
 
 \section{Introduction}
-Wholesale markets clear on a fixed bid format, and strategic generators bid within it. A smooth format such as a quadratic supply curve is convenient: it gives a unique dispatch and lets the market-clearing problem be written through its KKT conditions, which the course's PoA algorithm relies on~\cite{CourseNotes2026}. Real costs are often stepwise, however~\cite{Ruiz2012}. With such costs no admissible bid is truthful, so the efficiency guarantee of truthful bidding is lost before any strategic behaviour starts. Restricted message spaces can change equilibrium outcomes in auctions~\cite{Milgrom2010}; for electricity, worst-case efficiency has been studied with the bid format either matching the cost~\cite{SoleAvila2025} or with Nash bounds that do not depend on the cost shape~\cite{Johari2011}. We ask:
+An electricity market asks each generator to describe its costs in a fixed format and then dispatches the cheapest combination according to these descriptions. If every generator reports its true cost, the dispatch is efficient. Strategic generators do not: they misreport to move the price, and the resulting dispatch costs more than necessary. The Price of Anarchy (PoA) measures how much more it can cost in the worst equilibrium~\cite{Koutsoupias1999}.
 
-\begin{description}[leftmargin=2.3em,labelwidth=2em,font=\normalfont\bfseries]
-\item[RQ1] How does the worst-case CCE inefficiency differ between quadratic and block true costs when only quadratic bids are allowed?
-\item[RQ2] Do valid PoA bounds carry over to the mismatch case, and how closely do they track the worst-case inefficiency?
+The course studies this question for quadratic bids and quadratic costs~\cite{CourseNotes2026,SoleAvila2025}. There the format can express the true cost exactly, and the analysis uses this twice: truthful bids define the efficient benchmark, and the proof of the PoA bound lets every generator deviate to a scaled truthful bid. Real offers, however, are stepwise: a generator offers blocks of energy, each at a constant price~\cite{Kirschen2018,Ruiz2012}. A quadratic format gives a unique dispatch and smooth optimality conditions~\cite{CourseSlides2026}, but it cannot express a staircase, so no bid is truthful.
+
+This report follows a project idea from the course: to study the effect on the PoA and on the PoA bound ``when the bidding language is such that generators can't even bid their true cost''~\cite{CourseSlides2026}. We ask two questions.
+
+\begin{description}[leftmargin=2.4em,labelwidth=2em,font=\normalfont\bfseries]
+\item[RQ1] How does the worst-case equilibrium inefficiency differ between quadratic and stepwise true costs when only quadratic bids are allowed?
+\item[RQ2] Does the course's PoA bound remain valid under this mismatch, and how closely does it track the worst case?
 \end{description}
 
-\noindent\textbf{Contributions.} (i)~A controlled pairing in which the two cost shapes coincide at the block edges, so that only the shape differs. (ii)~An adaptation of the course bound to the mismatch case, with a one-line validity argument (\cref{prop:valid}). (iii)~Continuous-bid experiments on a cost family and on random markets that separate the cost of the bid format from the cost of strategic bidding, and identify what sets the sign of the mismatch effect.
+\noindent To answer them we build pairs of markets that differ only in the shape of the true costs. In the \emph{matched} case costs are quadratic; in the \emph{mismatch} case they are a three-block staircase through the same points. Everything else is identical. For every market we compute an upper bound on the PoA and an explicit bad equilibrium; up to numerical error, the true PoA lies between the two. We contribute (i)~this paired design, with a decomposition of the PoA change into a change of the worst equilibrium cost and a change of the optimal cost (\cref{sec:model}); (ii)~the observation that the course bound does not need optimal reference bids, which makes it usable when truthful bids do not exist (\cref{prop:valid}); and (iii)~experiments over continuous bids on \NMarkets{} markets, with sensitivity checks that show which results are general and which belong to our design (\cref{sec:results}).
 
-\section{Model}
-\textbf{Market.} Three generators $i\in\{1,2,3\}$ with capacity $\bar x=700$\,MWh serve demand $D=1148.4$\,MWh in one hour (the DK1 setting of~\cite{SoleAvila2025}, 54.7\% of capacity). Generator $i$ bids $h_i\in H_i=[10^{-3},\,10\max_j a_j]$, declaring cost $\tfrac12 h_i x^2$; the cap of ten times the largest true coefficient follows~\cite{SoleAvila2025}. The operator minimises $\sum_i \tfrac12 h_i x_i^2$ subject to $\sum_i x_i=D$, $0\le x_i\le\bar x$; the dual of the balance constraint is the price $\lambda(h)$, and every generator is paid $\lambda$ per MWh. Profits and social cost use \emph{true} costs ($C_i$, or $\tilde C_i$ in the mismatch case):
-$\pi_i(h)=\lambda(h)x_i(h)-C_i(x_i(h))$ and $c(h)=\sum_i C_i(x_i(h))$.
+\section{Related work}
+\textbf{Supply function competition.} Generators that compete by submitting supply curves were first analysed by \citet{Klemperer1989} and brought to electricity markets by \citet{Green1992}. Our quadratic bid is the linear special case~\cite{Baldick2004}: a bid $h_i$ is the supply curve $x_i=\lambda/h_i$. For a different one-parameter family of supply curves, \citet{Johari2011} prove that the cost at any Nash equilibrium is at most $1+1/(N-2)$ times the optimum for all convex costs; extensions cover capacity limits~\cite{Xu2016}, networks~\cite{Lin2016} and linear supply functions~\cite{Xiao2015}. \citet{SoleAvila2025} search numerically for worst-case Nash equilibria of the quadratic market and find costs of 1.5 to 2 times the optimum. All of these fix a bid format and ask how bad equilibria can be. None compares the same format under costs it can and cannot express.
 
-\textbf{Matched and mismatch costs.} In the matched case $C_i(x)=\tfrac12 a_i x^2$. In the mismatch case $\tilde C_i$ is the piecewise-linear interpolation of $\tfrac12 a_i x^2$ at the knots $0,\bar x/3,2\bar x/3,\bar x$: three blocks of 233.3\,MWh with constant marginal cost. Both shapes agree at the knots, $\tilde C_i\ge C_i$ between them, and both are convex; the bid format, bid space, market and cost level are identical within a pair. The market only sees bids, so a bid profile yields the same dispatch and price in both cases.
+\textbf{Restricted bid formats.} In auction theory, a smaller message space can remove bad equilibria~\cite{Milgrom2010}, but it can also cost welfare~\cite{Duetting2011}. For European electricity auctions, \citet{Huebner2026} quantify the welfare lost when the number of block bids is limited. Our setting is a small instance of this trade-off.
 
-\textbf{Equilibrium and inefficiency.} A distribution $\sigma$ over $H=\prod_i H_i$ is a CCE if $\E_{\sigma}[\pi_i(h)]\ge\E_{\sigma}[\pi_i(b,h_{-i})]$ for all $i$ and $b\in H_i$; no-regret bidding converges to the set of CCE~\cite{CesaBianchi2006}. With $c^\ast$ the minimum true cost of serving $D$,
-$\PoA=\sup_{\sigma\in\mathrm{CCE}}\E_\sigma[c]/c^\ast$~\cite{Koutsoupias1999}. Each case is normalised by its own optimum. We also report the \emph{language loss} $c(a)/c^\ast$, the inefficiency of truthful bids, which is zero in the matched case.
+\textbf{PoA and learning.} We use coarse correlated equilibria (CCE), the outcome of repeated play with no-regret learning~\cite{CesaBianchi2006,Blum2008}. Smoothness arguments bound the PoA for CCE without computing any equilibrium~\cite{Roughgarden2015}; \citet{Chandan2019} generalise them to social costs that are not the sum of the players' costs, and the course notes turn this into an algorithm for electricity markets~\cite{CourseNotes2026}, which we reuse.
 
-\section{Methods}
-\textbf{Upper bound.} For a reference profile $r\in H$ let $\Delta_r(h)=\sum_i[\pi_i(h)-\pi_i(r_i,h_{-i})]$.
+\section{Model}\label{sec:model}
+\textbf{Market.} Generators $i=1,\dots,n$, each with capacity $\bar x$, serve a fixed demand $D$ in one hour. Generator $i$ bids a coefficient $h_i\in H_i=[\underline h,\bar h]$, which states that producing $x$ costs $\tfrac12 h_i x^2$. The operator minimises the stated cost $\sum_i\tfrac12 h_i x_i^2$ subject to $\sum_i x_i=D$ and $0\le x_i\le\bar x$. The multiplier of the balance constraint is the price $\lambda(h)$, and every generator is paid $\lambda$ per MWh. A generator below its capacity produces $x_i=\lambda/h_i$: a higher bid means less output. Only relative bids matter for the dispatch, since scaling all bids by a common factor scales the price and nothing else. Profits and social cost are evaluated with the \emph{true} costs $C_i$:
+\[
+\pi_i(h)=\lambda(h)\,x_i(h)-C_i\bigl(x_i(h)\bigr),\qquad c(h)=\sum_i C_i\bigl(x_i(h)\bigr),
+\]
+and $c^\ast$ denotes the minimum true cost of serving $D$.
 
-\begin{proposition}\label{prop:valid}
-If $\nu\ge0$ and $c(h)+\nu\Delta_r(h)\le\rho\,c^\ast$ for all $h\in H$, then $\PoA\le\rho$, for \emph{any} fixed $r\in H$.
-\end{proposition}
-\begin{proof}
-For a CCE $\sigma$, each term $\E_\sigma[\pi_i(h)-\pi_i(r_i,h_{-i})]$ is non-negative, so $\E_\sigma[\Delta_r]\ge0$ and $\E_\sigma[c]\le\E_\sigma[c+\nu\Delta_r]\le\rho c^\ast$.
-\end{proof}
+We use $n=3$, $\bar x=700$\,MWh and $D=1148.4$\,MWh, the capacities and demand of~\cite{SoleAvila2025} (54.7\% of capacity). As in the course notes, costs have no linear term; we write them as $\tfrac12 a_i x^2$, so that $a_i$ is the slope of the marginal cost. The bid floor $\underline h=10^{-3}$ keeps bids positive~\cite{CourseNotes2026}. The bid cap is $\bar h=10\max_j a_j$, a rule agreed with our supervisor in the spirit of the tenfold cap in~\cite{SoleAvila2025}. The cap matters: the worst equilibria always use it.
 
-\noindent The course derives this inequality from generalised smoothness~\cite{Chandan2019,Roughgarden2015} with a socially optimal reference, using that scaled truthful bids $\omega a$ are optimal~\cite{CourseNotes2026}. Under mismatch $\omega a$ is no longer optimal, but by \cref{prop:valid} it remains a valid reference. The natural analogue is $\omega h^\ast$, where $h^\ast_i\propto 1/x^\ast_i$ reproduces the block-optimal dispatch $x^\ast$ (scaling all bids leaves the dispatch unchanged). We run Algorithm~1 of~\cite{CourseNotes2026} (cutting planes over $H$, golden-section search over $\omega$) with $r=\omega a$ and, for block costs, also $r=\omega h^\ast$, and report the smaller bound. The separation step maximises a non-convex function over $H$; we solve it on a $150^3$ log grid plus $2\cdot10^5$ random profiles refined by Nelder--Mead, verify the result on an independent $200^3$ grid and $10^6$ random profiles, and add the largest violation found to $\rho$. The bound is therefore valid up to this numerical search.
+\textbf{Two cost shapes.} In the matched case $C_i(x)=\tfrac12 a_i x^2$. In the mismatch case the true cost $\tC_i$ is the piecewise-linear interpolation of the same quadratic at the block edges $0,w,2w,\bar x$, with block width $w=\bar x/3=233.3$\,MWh (\cref{fig:costs}). Each block has a constant marginal cost, equal to the average quadratic marginal cost over that block. The two shapes agree at the block edges. Inside a block $[k,k+w]$ the staircase lies above the quadratic:
+\begin{equation}\label{eq:gap}
+\tC_i(x)-C_i(x)=\tfrac12 a_i\,(x-k)(k+w-x)\;\le\;\tfrac18 a_i w^2 .
+\end{equation}
+The mismatch case therefore differs in shape and, between the edges, is slightly more expensive. We keep this construction because it has no free parameter and was approved by our supervisor, and we track its effect on the cost level explicitly. Since the operator only sees bids, a bid profile leads to the same dispatch and price in both cases; only the true cost of that dispatch differs, by at most $G=\tfrac18 w^2\sum_i a_i$.
 
-\textbf{Empirical estimate.} The worst CCE over continuous bids cannot be computed exactly. We support $\sigma$ on a grid $G^3$ ($G$: $2^k{+}1$ log-spaced bids plus $a$ and $h^\ast$, shared by both cases), maximise $\E_\sigma[c]$ by linear programming, and repeatedly add the most profitable \emph{continuous} deviation $b\in H_i$ of each generator as a new constraint until no generator gains more than $10^{-7}c^\ast$. The result is an $\varepsilon$-CCE of the continuous game. It is an estimate, not a bound: the support is restricted to $G^3$ and the deviation search is numerical.
-
-\textbf{Experiments and settings.} (E1)~Family $a(s)=0.04\,(1-s,1,1+s)$, $s\in\{0,0.1,\dots,0.9\}$; $s=0.5$ is our pilot $a=(0.02,0.04,0.06)$. (E2)~\NRandom{} random markets, $a_i\sim U[0.01,0.07]$ (seed 2026), compared pairwise with a Wilcoxon signed-rank test. (E3)~Grid convergence: $k=5$ ($\approx$37 bids per generator) against $k=4$ ($\approx$21) at $s=0.5$ and $0.9$. Settings: bound tolerance $\varepsilon=10^{-4}c^\ast$; CCE deviation tolerance $10^{-7}c^\ast$ (largest gain found $\MaxGap\,c^\ast$); continuous deviation search over 4000 log-spaced bids refined by bounded Brent; LPs solved by HiGHS with feasibility tolerance $10^{-9}$.
-
-\section{Results}
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/poa.pdf}
-\caption{(a)~Estimated PoA (solid) and upper bound (dashed) against cost asymmetry; the two cases nearly coincide (curves overlap for $s\le0.6$). (b)~Change of the estimated PoA under mismatch against the increase of the optimum, all 40 markets (log changes, \%). The grey band is $\Delta\log\PoA=\Delta\log\E[c]-\Delta\log c^\ast$ for the observed range of equilibrium-cost changes.}
+\includegraphics[width=0.94\textwidth]{figures/costs.pdf}
+\caption{The two true-cost shapes of one generator. (a)~The block cost interpolates the quadratic at the block edges and lies above it in between (shaded gap, \cref{eq:gap}). (b)~A quadratic bid is a straight marginal-cost line through the origin, so it can match the quadratic marginal cost exactly but never the staircase.}
+\label{fig:costs}
+\end{figure}
+
+\textbf{What the mismatch changes.} Three things change, and it helps to keep them apart.
+\begin{enumerate}
+\item \emph{Truthful bids lose their meaning.} The closest thing to a truthful bid is $h=a$, but it no longer yields the optimal dispatch. We call $c(a)/c^\ast-1$ the \emph{language loss}; it is zero in the matched case.
+\item \emph{The optimum moves.} The cheapest block dispatch $x^\ast$ fills blocks in order of marginal cost, and by \cref{eq:gap} its cost lies between the quadratic optimum and that optimum plus $G$. It is still reachable with quadratic bids: because $x_i=\lambda/h_i$, the bids $h^\ast_i\propto1/x^\ast_i$ reproduce it whenever every generator produces.
+\item \emph{Incentives change}, because profits depend on true costs. The set of equilibria is therefore different.
+\end{enumerate}
+
+\noindent\emph{Example.} For $a=(0.02,0.04,0.06)$, our pilot market, the optimal cost is \PilotCStarQ\,EUR with quadratic costs and \PilotCStarB\,EUR with block costs (+\PilotOpt\%). Bidding $h=a$ under block costs costs \PilotHonest\% more than the block optimum. The bound $G$ is \PilotGapBound\,EUR, or \PilotGapBoundPct\% of the quadratic optimum.
+
+\textbf{Equilibrium and inefficiency.} A distribution $\sigma$ over bid profiles $H=\prod_i H_i$ is a CCE if no generator gains by committing to a fixed bid: $\E_\sigma[\pi_i(h)]\ge\E_\sigma[\pi_i(b,h_{-i})]$ for all $i$ and all $b\in H_i$. Every Nash and correlated equilibrium is a CCE, so a bound for CCE covers them too. The Price of Anarchy is
+\[
+\PoA=\sup_{\sigma\in\mathrm{CCE}}\frac{\E_\sigma[c(h)]}{c^\ast}.
+\]
+Each case is divided by its own optimum. Writing $E$ for the worst equilibrium cost and marking the mismatch case with a tilde, the two PoA values are linked by an identity that organises all our results:
+\begin{equation}\label{eq:identity}
+\frac{\widetilde{\PoA}}{\PoA}=\frac{\tilde E/E}{\tilde c^\ast/c^\ast}.
+\end{equation}
+The PoA rises under mismatch only if the worst equilibrium cost rises by more than the optimal cost.
+
+\section{Methods}\label{sec:methods}
+The set of CCE is a set of probability distributions over a continuum, so the PoA cannot be computed exactly. We bracket it instead: a smoothness argument gives an upper bound, and an explicit bad equilibrium gives an estimate from below.
+
+\subsection{Upper bound}
+For a fixed \emph{reference} profile $r\in H$, let $\Delta_r(h)=\sum_i\bigl[\pi_i(h)-\pi_i(r_i,h_{-i})\bigr]$ be the total profit that the generators would give up if each of them, alone, switched from $h_i$ to $r_i$.
+
+\begin{proposition}\label{prop:valid}
+Let $r\in H$ be any fixed bid profile. If $\nu\ge0$ and $c(h)+\nu\,\Delta_r(h)\le\rho\,c^\ast$ for all $h\in H$, then $\PoA\le\rho$.
+\end{proposition}
+\begin{proof}
+Let $\sigma$ be a CCE. No generator gains by switching to the fixed bid $r_i$, so every term of $\E_\sigma[\Delta_r]$ is non-negative. Hence $\E_\sigma[c]\le\E_\sigma[c+\nu\Delta_r]\le\rho\,c^\ast$.
+\end{proof}
+
+\noindent This is the inequality that the course notes obtain from generalised smoothness~\cite{Chandan2019,CourseNotes2026}. There the reference is socially optimal: scaled truthful bids $r=\omega a$ are optimal for every $\omega>0$, and the algorithm searches over $\omega$. Under mismatch $\omega a$ is not optimal, and at first we did not know whether the bound survives. \Cref{prop:valid} settles it: an optimal reference was never needed for \emph{validity}, only for \emph{tightness}. At $h=r$ we have $\Delta_r=0$, so the condition forces $\rho\ge c(r)/c^\ast$; a reference that is 5\% inefficient cannot give a bound below 1.05. For block costs we therefore run the algorithm with $r=\omega a$ and with the optimal reference $r=\omega h^\ast$, and report the smaller bound. In the matched case the two coincide.
+
+\textbf{Computation.} For a fixed $\omega$, the smallest $\rho$ in \cref{prop:valid} solves a linear program in $(\rho,\nu)$ with one constraint per bid profile $h\in H$. Algorithm~1 of the notes handles the infinitely many constraints by cutting planes: solve the program on a finite set of profiles, optimise $\omega$ by golden-section search, find the profile whose constraint is most violated, add it, and repeat until the violation is below $\varepsilon=10^{-4}c^\ast$; the bound is then $\rho+\varepsilon/c^\ast$. The notes assume that the most violated constraint is found exactly, as one non-convex optimisation problem. With three generators $H$ is a box in $\mathbb{R}^3$ and the market clears in closed form, so we search it directly: a $150^3$ logarithmic grid and $2\cdot10^5$ random profiles, refined by Nelder--Mead. This search is not a certificate. We therefore attack every final candidate with three further searches (a $200^3$ grid, $10^6$ random profiles, differential evolution), continue the algorithm if any of them finds a violation above $\varepsilon$, and add the largest remaining violation to the reported bound. Our bounds are valid up to the quality of this search; they are not certified by a global solver.
+
+\subsection{Estimate of the worst equilibrium}
+To see how close the bound is, we look for a bad equilibrium. We restrict the support of $\sigma$ to a grid $\mathcal{G}^3$, where $\mathcal{G}$ contains $2^k+1$ logarithmically spaced bids from $\underline h$ to $\bar h$ plus the values $a_i$ and $h^\ast_i$, and is shared by both cases. Deviations are \emph{not} restricted to the grid. We solve
+\begin{align*}
+\max_{\sigma\ge0,\ \sum_p\sigma_p=1}\quad&\sum_{p\in\mathcal{G}^3}\sigma_p\,c(p)\\
+\text{s.t.}\quad&\sum_{p\in\mathcal{G}^3}\sigma_p\bigl[\pi_i(b,p_{-i})-\pi_i(p)\bigr]\le0\qquad\text{for all generators } i \text{ and deviations } b\in B_i ,
+\end{align*}
+starting with $B_i=\mathcal{G}$. Given the solution, we search the whole interval $H_i$ for each generator's most profitable fixed deviation (a scan of $4\cdot10^4$ bids, refined by Brent's method), add it to $B_i$, and solve again, until no generator can gain more than $10^{-7}c^\ast$. The result is an equilibrium of the continuous game up to this tolerance, supported on \SupportMin{} to \SupportMax{} profiles in our runs. We call its cost ratio the PoA \emph{estimate}. It is not a bound: the support is restricted to the grid and the deviation search is numerical, so the true PoA can be higher, and a missed deviation could in principle make it lower.
+
+\subsection{Experiments}
+Each experiment evaluates matched and mismatch costs on the same market, with $k=4$ (about 21 bids per generator, roughly $10^4$ profiles).
+\begin{description}[leftmargin=2.2em,labelwidth=1.8em,font=\normalfont\bfseries]
+\item[E1] \emph{Cost family.} $a(s)=0.04\,(1-s,\,1,\,1+s)$ for $s=0,0.1,\dots,0.9$. The parameter $s$ makes the generators more different at a constant average coefficient; $s=0.5$ is the pilot market. Our supervisor asked for this plot.
+\item[E2] \emph{Random markets.} \NRandom{} markets with $a_i\sim U[0.01,0.07]$, to test whether the family is representative. The comparison is paired, so we apply a Wilcoxon signed-rank test to the relative PoA change.
+\item[E3] \emph{Sensitivity.} The pilot market with one design choice changed at a time: number of blocks, demand, bid cap and bid floor.
+\item[E4] \emph{Grid refinement.} The estimate with $k=5$ (about 37 bids per generator) for two family and four random markets.
+\end{description}
+\noindent The code is in Python, with linear programs solved by HiGHS. One script generates every figure, table and number in this report from the stored results. All changes below are percentage changes from the matched to the mismatch case.
+
+\section{Results}\label{sec:results}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/poa.pdf}
+\caption{(a)~PoA estimate (solid) and upper bound (dashed) along the cost family. The true PoA of each case lies between its two curves, up to the numerical caveats of \cref{sec:methods}. (b)~PoA change under mismatch against the rise of the optimal cost, for all \NMarkets{} markets. The grey band is \cref{eq:identity} evaluated for the smallest and largest observed rise of the equilibrium cost.}
 \label{fig:poa}
 \end{figure}
 
 \begin{table}[t]
 \centering\small
-\caption{Family results ($s=0.5$ is the pilot). Language loss: inefficiency of truthful bids under block costs. $\Delta$: log change from quadratic to block costs (\%) of the PoA estimate, the expected cost at the worst CCE, and the optimum $c^\ast$.}
+\caption{Cost family ($s=0.5$ is the pilot market). Language loss: extra cost of bidding $h=a$ under block costs. Changes are from quadratic to block costs.}
 \label{tab:family}
 \begin{tabular}{@{}c c cc rrr cc@{}}
 \toprule
-& Language & \multicolumn{2}{c}{PoA estimate} & \multicolumn{3}{c}{$\Delta$ block vs.\ quadratic (\%)} & \multicolumn{2}{c}{PoA bound}\\
+& Language & \multicolumn{2}{c}{PoA estimate} & \multicolumn{3}{c}{Change under mismatch (\%)} & \multicolumn{2}{c}{PoA bound}\\
 \cmidrule(lr){3-4}\cmidrule(lr){5-7}\cmidrule(l){8-9}
-$s$ & loss & quadratic & block & PoA & eq.\ cost & $c^\ast$ & quadratic & block\\
+$s$ & loss (\%) & quadratic & block & PoA & eq.\ cost & optimum & quadratic & block\\
 \midrule
 \csname @@input\endcsname generated/family_table.tex
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{The bid format costs efficiency before strategy.} With block costs, truthful quadratic bids are not efficient: the language loss reaches 7.8\% at $s=0.9$ (\cref{tab:family}), with median \RandHonestMedian\% and maximum \RandHonestMax\% in the random markets. The optimum remains reachable, but only through untruthful bids $\omega h^\ast$.
+\subsection{The format costs efficiency before any strategy}
+With block costs, bidding $h=a$ is not efficient. The language loss reaches \HonestFamMax\% at $s=0.9$ (\cref{tab:family}); in the random markets its median is \HonestRandMedian\% and its maximum \HonestRandMax\%. It is not monotone in $s$, because it depends on where the dispatch of $h=a$ falls inside the blocks. This loss has nothing to do with strategy: it is the price of a format that cannot say ``my marginal cost is flat here''. The optimum remains reachable, but only through the bids $h^\ast$, which nobody would call truthful.
 
-\textbf{RQ1: the mismatch is a second-order effect with a predictable sign.} The PoA ranges from 1.22 to 4.39 (\cref{fig:poa}a); the mismatch changes it by at most \MaxAbsRel\%, a small effect that is nevertheless systematically positive in random markets. In the family the PoA is lower under mismatch except at $s=0.5$--$0.6$ ($+0.3\%$); in the random markets it is higher in \RandHigher{} of \NRandom{} cases (median paired change \RandMedianRel\%, range \RandMinDiff{} to \RandMaxDiff{}; Wilcoxon $p=\RandWilcoxonP$). The decomposition $\Delta\log\PoA=\Delta\log\E[c]-\Delta\log c^\ast$ explains both. The worst-equilibrium cost rises by an almost constant \EqCostMin--\EqCostMax\% in every market. The optimum rises by \OptMin--\OptMax\%: little when the quadratic optimum lies near the block edges, where the two cost shapes coincide (then $c^\ast$ can hardly increase), and much when it lies inside a block. The second term therefore sets the sign (Spearman $\rho=\SpearmanOpt$ between the PoA change and the optimum's increase; \cref{fig:poa}b). In the family the optimum rises by 2.9--9.5\%, so the second term mostly dominates. Refining the grid changes the estimates by less than the effect: $\ConvQHalf$ and $\ConvBHalf$ at $s=0.5$; $\ConvQNineTenths$ and $\ConvBNineTenths$ at $s=0.9$.
+\subsection{RQ1: the worst case barely moves}
+\textbf{Size.} The PoA estimates range from \PoAMin{} to \PoAMax{} across the \NMarkets{} markets, and they rise steeply with asymmetry (\cref{fig:poa}a). Against this range the effect of the mismatch is small: the median absolute change is \MedianAbsChange\% and the largest is \MaxAbsChange\% (\MaxAbsChangeBusy\% without the one market in which a generator is idle at the block optimum). In \cref{fig:poa}a the two solid curves are hard to tell apart.
 
-\textbf{RQ2: the bound carries over and is not looser.} All \NBoundTotal{} bounds lie above their estimates, and every independent separation check converged. The bound is tight at low asymmetry and generally loosens as the PoA grows (bound/estimate 1.01 at $s=0$, 1.34 at $s=0.9$), as reported for the matched case in the course~\cite{CourseNotes2026}; the median ratio of bound to estimate is \RandTightQ{} (matched) and \RandTightB{} (mismatch) in the random markets, and the block bound is below the quadratic one in \RandBoundLower{} of \NRandom{} markets. Neither reference dominates: $\omega a$ gives the smaller bound at low asymmetry, $\omega h^\ast$ at high asymmetry.
+\textbf{Sign.} There is no consistent sign. In the family the PoA is lower under mismatch in \FamLower{} of \NFamily{} markets, with changes between \FamMin\% and \FamMax\%. In the random markets it is higher in \RandHigher{} of \NRandom{} and lower in \RandLower, with changes between \RandMin\% and \RandMax\%. The median change is \RandMedian\% (bootstrap 95\% interval \RandMedianLo\% to \RandMedianHi\%), and the Wilcoxon test does not reject a median of zero ($p=\RandWilcoxonP$; sign test $p=\RandSignP$).
+
+\textbf{Why.} \Cref{eq:identity} explains the pattern. The staircase raises the worst equilibrium cost by a similar amount in every market, \EqMin\% to \EqMax\% (median \EqMedian\%), but the optimal cost by anything from \OptMin\% to \OptMax\%. The reason is simple. The optimum is a single dispatch, and by \cref{eq:gap} its extra cost depends on where it happens to fall: nothing at a block edge, most in the middle of a block. The worst equilibrium mixes several dispatches, which averages the gap out. Its rise is almost pure re-pricing: on the mismatch equilibrium itself, the block cost exceeds the quadratic cost by \RepricingMin\% to \RepricingMax\%, while the change in behaviour contributes only \BehaviourMin\% to \BehaviourMax\%. With a nearly constant numerator in \cref{eq:identity}, the denominator decides (\cref{fig:poa}b): the PoA falls where the optimum rises by more than about \EqMedian\% and rises where it rises by less (rank correlation \RandSpearman{} in the random markets). This correlation is close to an accounting fact. It says that the equilibrium cost moves little, not that the optimum drives behaviour; the equilibrium-cost rise itself is unrelated to the rise of the optimum (rank correlation \RandEqOptSpearman).
+
+\textbf{What the worst equilibria look like.} In the pilot, the most likely profile of the worst matched equilibrium (probability \PilotTopProb\%) has bids $\PilotTopBids$ against true coefficients $(0.02,0.04,0.06)$: the cheapest generator bids twenty times its coefficient and withholds output, which the expensive generators replace. In all \NCases{} equilibria at least one generator bids exactly the cap. The mismatch does not change this picture.
+
+\textbf{Does the grid matter?} Little. Refining the grid from $k=4$ to $k=5$ raises the estimates by \ConvLevelMin\% to \ConvLevelMax\% in the \NConv{} markets of E4, and the paired effect changes by at most \ConvEffectMax{} percentage points, because both cases shift together.
+
+\subsection{Which of this is general? Sensitivity to the design}
+\begin{table}[t]
+\centering\small
+\caption{Sensitivity of the pilot market to one design choice at a time (changes from quadratic to block costs, in \%).}
+\label{tab:sens}
+\begin{tabular}{@{}l cc rrr@{}}
+\toprule
+& \multicolumn{2}{c}{PoA estimate} & \multicolumn{3}{c}{Change under mismatch (\%)}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-6}
+Design & quadratic & block & eq.\ cost & optimum & PoA\\
+\midrule
+\csname @@input\endcsname generated/sensitivity_table.tex
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:sens} separates what is general from what belongs to our design.
+
+\emph{The number of blocks controls the size of everything.} By \cref{eq:gap} the gap between the two cost shapes shrinks with the square of the block width, and the equilibrium-cost rise follows: \SensBlocksTwoEq\% with two blocks, \PilotBaseEq\% with three, \SensBlocksFiveEq\% with five and \SensBlocksTenEq\% with ten. With thirty blocks the two cases are indistinguishable, which is also a useful check of our code. The mismatch effect is a statement about coarse staircases.
+
+\emph{The ``about 3\%'' belongs to our design.} The equilibrium cost rises by a similar amount across cost coefficients, but that amount depends on the demand: \SensDemandLowEq\% at 900\,MWh and \SensDemandMidEq\% at 1400\,MWh. The PoA change at the pilot can take either sign, from \SensBlocksTwoChange\% (two blocks) to \SensDemandLowChange\% (demand 900\,MWh).
+
+\emph{The bid cap sets the level of the PoA, not the mismatch effect.} Halving or doubling the cap moves the matched PoA from \SensCapFiveQ{} to \SensCapTwentyQ{}, while the mismatch effect stays below one percent. Our cap grows with $\max_j a_j$ and hence along the family, but this is not what produces the rise in \cref{fig:poa}a: with the cap fixed at 0.6 for all $s$, the matched PoA still goes from \FixedCapLowQ{} at $s=0$ to \FixedCapHighQ{} at $s=0.9$. Moving the bid floor to $10^{-4}$ or $10^{-2}$ changes the matched PoA by less than 1\% and the mismatch effect by less than 0.2 percentage points.
+
+In every row the mismatch effect remains small compared with the PoA level. This is the robust part of our answer to RQ1.
+
+\subsection{RQ2: the bound carries over and is not looser}
+\textbf{Validity.} All \NBoundTotal{} bounds lie above their estimates. The independent searches found a violation above the tolerance in \NBoundRepaired{} of \NBoundRuns{} runs of Algorithm~1, which then continued until all three searches agreed.
+
+\textbf{Tightness.} The bound is close at low asymmetry and loosens as the PoA grows: it exceeds the matched estimate by \TightFamLow\% at $s=0$ and by \TightFamHigh\% at $s=0.9$, the pattern also reported in the course for the matched case~\cite{CourseSlides2026}. In the random markets the median excess is \TightQ\% for matched and \TightB\% for mismatch costs, and the block bound is below the quadratic bound in \RandBoundLower{} of \NRandom{} markets. So the mismatch does not make the bound looser. Neither reference dominates: $\omega a$ gives the smaller block bound when the generators are similar, and $\omega h^\ast$ when they differ strongly (\HStarWins{} of \NMarkets{} markets).
+
+The exception is the market with an idle generator: without an optimal reference, its block bound exceeds the estimate by \IdleTight\%, against at most \TightMaxBusy\% elsewhere.
+
+\textbf{A caveat for RQ1.} The distance between estimate and bound (median \TightQ\%, up to \TightMax\%) is much larger than the mismatch effect (median \MedianAbsChange\%, at most \MaxAbsChange\%). Our answer to RQ1 is therefore a statement about the worst equilibria we found, not a proven statement about the true PoA.
 
 \section{Discussion}
-\textbf{Design lessons.} (1)~\emph{Discretisation was a confounder.} On a seven-bid grid (top bid 0.32) the pilot's mismatch effect was $+0.023$ (1.613 vs.\ 1.636); with continuous bids (cap 0.6) it is $+0.005$ (1.917 vs.\ 1.922). The top bid also set the PoA level (1.61 vs.\ 1.92), which is why the cap must follow a stated rule. (2)~\emph{The reference need not be optimal} (\cref{prop:valid}): optimality matters for tightness, not validity. (3)~\emph{Normalisation matters.} Each case is divided by its own optimum; reporting the absolute equilibrium cost beside the ratio separates a worse market from a more expensive optimum.
+\textbf{What we learned.}
+\emph{(1)~Normalisation decides the story.} The PoA divides by the optimum of each case. A mismatch that makes the market worse in absolute terms (equilibrium cost up by about \EqMedian\%) can still lower the PoA, because it raises the benchmark even more. Reporting the equilibrium cost and the optimum next to the ratio, as in \cref{tab:family}, avoids misreading a lower PoA as a better market.
+\emph{(2)~Discretisation was a confounder.} Our first pilot, with seven bid values per generator, gave PoA values of \SevenQ{} and \SevenB{} for the pilot market, a mismatch effect of \SevenChange\%. With continuous bids the values are \PilotPoAQ{} and \PilotPoAB{}, an effect of \PilotChange\%. Level and effect were both artefacts of the grid, which is why our supervisor asked for continuous bid spaces.
+\emph{(3)~The bid cap matters.} The worst equilibria use it, so it must follow a stated rule and be part of any bid grid.
 
-\textbf{Limitations.} Three generators and one period; the empirical value is an estimate, not a bound; the separation step is a numerical search, so the bound is not certified by a global solver; a single staircase construction (three equal blocks interpolating the quadratic) and a single bid-cap rule. A generator that is idle in the block optimum has no $h^\ast$, and only $\omega a$ applies.
-
-\textbf{Implementation.} Python with NumPy/SciPy (HiGHS). \texttt{project/continuous.py} contains vectorised market clearing, Algorithm~1 and the empirical estimator; \texttt{run\_continuous.py} runs all experiments; \texttt{make\_figures.py} produces every figure and number in this report. Tests check the vectorised clearing against an independent scalar implementation, that the returned distribution is a CCE against continuous deviations, and that the bound lies above the estimate on the pilot market.
+\textbf{Limitations.} We study three generators, one hour, and one way of building the staircase, which by construction lies above the quadratic; a staircase with the same average cost level could shift the sign pattern of \cref{fig:poa}b. The estimate is not a bound, the bound is not certified by a global solver, and the bracket between them is wider than the effect we measure. When the block optimum is not unique (identical generators) we break ties by generator index, and when a generator is idle in the block optimum (one of our \NMarkets{} markets) only the reference $\omega a$ applies; neither affects validity. Finally, generators here cannot bid blocks at all. The natural comparison, block bids for block costs, needs a different clearing model, because the dispatch is then no longer unique.
 
 \section{Conclusion}
-A quadratic-only bid format cannot represent stepwise costs, and this makes truthful bidding inefficient. It hardly matters for the worst case, however: the mismatch raises the worst-equilibrium cost by about 3\% and the optimum by 1--10\%, so the PoA moves by at most \MaxAbsRel\%, and the sign depends on where the optimal dispatch falls relative to the block edges. Strategic bidding, not the bid format, drives worst-case inefficiency. The course's PoA bound carries over after replacing the truthful reference, and it is no looser. A natural next step is to test whether this persists with more generators, more blocks, or block-shaped bids.
+A quadratic bid format cannot express stepwise costs. This has a direct cost, since truthful-looking bids become inefficient by up to \HonestFamMax\%, but it hardly changes how bad strategic equilibria can get. Across \NMarkets{} markets the estimated PoA moves by at most \MaxAbsChange\% and in no consistent direction, because the staircase raises the worst equilibrium cost and the optimal cost by similar amounts. Asymmetry between generators and the bid cap matter far more, and the effect shrinks quickly with the number of blocks. The course's PoA bound remains usable: its reference bids need not be optimal, and with references that reproduce the block optimum it is as tight as in the matched case. Whether the effect stays small with more generators, or when generators may bid blocks, is the natural next question.
 
-{\small
+{\footnotesize\setlength{\bibsep}{0.5pt}
 \bibliographystyle{unsrtnat}
 \bibliography{refs}}
 
