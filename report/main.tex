@@ -111,7 +111,7 @@ Let $r\in H$ be any fixed bid profile. If $\nu\ge0$ and $c(h)+\nu\,\Delta_r(h)\l
 Let $\sigma$ be a CCE. No generator gains by switching to the fixed bid $r_i$, so every term of $\E_\sigma[\Delta_r]$ is non-negative. Hence $\E_\sigma[c]\le\E_\sigma[c+\nu\Delta_r]\le\rho\,c^\ast$.
 \end{proof}
 
-\noindent This is the inequality that the course notes obtain from generalised smoothness~\cite{Chandan2019,CourseNotes2026}. There the reference is socially optimal: scaled truthful bids $r=\omega a$ are optimal for every $\omega>0$, and the algorithm searches over $\omega$. Under mismatch $\omega a$ is not optimal, and at first we did not know whether the bound survives. \Cref{prop:valid} settles it: an optimal reference was never needed for \emph{validity}, only for \emph{tightness}. At $h=r$ we have $\Delta_r=0$, so the condition forces $\rho\ge c(r)/c^\ast$; a reference that is 5\% inefficient cannot give a bound below 1.05. For block costs we therefore run the algorithm with $r=\omega a$ and with the optimal reference $r=\omega h^\ast$, and report the smaller bound. In the matched case the two coincide.
+\noindent This is the inequality that the course notes obtain from generalised smoothness~\cite{Chandan2019,CourseNotes2026}, where it is written with losses $J_i=-\pi_i$ instead of profits. There the reference is socially optimal: scaled truthful bids $r=\omega a$ are optimal for every $\omega>0$, and the algorithm searches over $\omega$. Under mismatch $\omega a$ is not optimal, and at first we did not know whether the bound survives. \Cref{prop:valid} settles it: an optimal reference was never needed for \emph{validity}, only for \emph{tightness}. At $h=r$ we have $\Delta_r=0$, so the condition forces $\rho\ge c(r)/c^\ast$; a reference that is 5\% inefficient cannot give a bound below 1.05. For block costs we therefore run the algorithm with $r=\omega a$ and with the optimal reference $r=\omega h^\ast$, and report the smaller bound. In the matched case the two coincide.
 
 \textbf{Computation.} For a fixed $\omega$, the smallest $\rho$ in \cref{prop:valid} solves a linear program in $(\rho,\nu)$ with one constraint per bid profile $h\in H$. Algorithm~1 of the notes handles the infinitely many constraints by cutting planes: solve the program on a finite set of profiles, optimise $\omega$ by golden-section search, find the profile whose constraint is most violated, add it, and repeat until the violation is below $\varepsilon=10^{-4}c^\ast$; the bound is then $\rho+\varepsilon/c^\ast$. The notes assume that the most violated constraint is found exactly, as one non-convex optimisation problem. With three generators $H$ is a box in $\mathbb{R}^3$ and the market clears in closed form, so we search it directly: a $150^3$ logarithmic grid and $2\cdot10^5$ random profiles, refined by Nelder--Mead. This search is not a certificate. We therefore attack every final candidate with three further searches (a $200^3$ grid, $10^6$ random profiles, differential evolution), continue the algorithm if any of them finds a violation above $\varepsilon$, and add the largest remaining violation to the reported bound. Our bounds are valid up to the quality of this search; they are not certified by a global solver.
 
@@ -215,6 +215,16 @@ The exception is the market with an idle generator: without an optimal reference
 
 \section{Conclusion}
 A quadratic bid format cannot express stepwise costs. This has a direct cost, since truthful-looking bids become inefficient by up to \HonestFamMax\%, but it hardly changes how bad strategic equilibria can get. Across \NMarkets{} markets the estimated PoA moves by at most \MaxAbsChange\% and in no consistent direction, because the staircase raises the worst equilibrium cost and the optimal cost by similar amounts. Asymmetry between generators and the bid cap matter far more, and the effect shrinks quickly with the number of blocks. The course's PoA bound remains usable: its reference bids need not be optimal, and with references that reproduce the block optimum it is as tight as in the matched case. Whether the effect stays small with more generators, or when generators may bid blocks, is the natural next question.
+
+\section*{Use of AI tools}
+We used AI tools to help us write code, to explain concepts and discuss
+ideas, and to improve the language of the report. The research questions,
+the experimental setup and the experiments are our own and were developed in
+discussion with our supervisor. We chose to compare the two cost shapes in
+the same market, designed the staircase costs, and decided which experiments
+to run. We also checked and interpreted the results ourselves and drew the
+conclusions. We checked everything the AI suggested before using it, and we
+take full responsibility for the content of this report.
 
 {\footnotesize\setlength{\bibsep}{0.5pt}
 \bibliographystyle{unsrtnat}
